@@ -1,5 +1,9 @@
 # SD-Flasher
 
+### [⬇ SD-Flasher 1.0 für den Mac herunterladen](https://github.com/moestaverne77/SD-Flasher/releases/download/v1.0/SD-Flasher-1.0.zip)
+
+Alle Versionen: [Releases](https://github.com/moestaverne77/SD-Flasher/releases) · Kurzanleitung: [docs/Hilfe.md](docs/Hilfe.md)
+
 *A small native macOS app to write disk images to SD cards, create compressed images from SD cards and test cards for defects.*
 
 SD-Flasher ist eine kleine Mac-App (SwiftUI) zum Beschreiben und Klonen von SD-Karten.
