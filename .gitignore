@@ -1,0 +1,8 @@
+# Build-Ergebnisse
+SDFlasher.app/
+*.zip
+*.zip.sha256
+.build/
+
+# macOS
+.DS_Store
