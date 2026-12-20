@@ -8,6 +8,7 @@
 #
 # Aufruf:
 #   SIGN_IDENTITY="Developer ID Application: Firma (TEAMID)" NOTARY_PROFILE=sdflasher-notary ./release.sh
+# Zusätzlich als GitHub-Release hochladen: PUBLISH=1 davor setzen.
 set -e
 cd "$(dirname "$0")"
 
@@ -37,3 +38,13 @@ spctl --assess --type execute --verbose=2 SDFlasher.app
 
 shasum -a 256 "$ZIP" | tee "$ZIP.sha256"
 echo "Fertig: $(pwd)/$ZIP"
+
+# Optional: als GitHub-Release veröffentlichen (benötigt die GitHub-CLI "gh", Anmeldung mit "gh auth login").
+#   PUBLISH=1 ./release.sh
+if [ "${PUBLISH:-0}" = 1 ]; then
+  TAG="v$VERSION"
+  echo "Veröffentliche $TAG auf GitHub …"
+  gh release create "$TAG" "$ZIP" "$ZIP.sha256" \
+    --title "SD-Flasher $VERSION" \
+    --notes "Signierte und notarisierte Version von SD-Flasher $VERSION. Installation und Kurzanleitung: docs/Hilfe.md"
+fi

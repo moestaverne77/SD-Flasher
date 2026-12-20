@@ -4,6 +4,10 @@
 
 SD-Flasher ist eine kleine Mac-App (SwiftUI) zum Beschreiben und Klonen von SD-Karten. Entwickelt für die teldoc GmbH.
 
+## Download
+
+Die fertige, signierte App gibt es unter [**Releases**](https://github.com/moestaverne77/SD-Flasher/releases) als `SD-Flasher-<Version>.zip` (mit `.sha256`-Prüfsumme). Eine Kurzanleitung steht in [docs/Hilfe.md](docs/Hilfe.md).
+
 > **Achtung:** SD-Flasher schreibt direkt auf Laufwerke und löscht dabei alle Daten auf der gewählten Karte. Prüfe vor jedem Schreiben, dass die richtige Karte ausgewählt ist. Die Nutzung erfolgt auf eigene Gefahr.
 
 ## Funktionen
