@@ -17,7 +17,7 @@ struct SDFlasherApp: App {
                 Button("Über SD-Flasher") {
                     let center = NSMutableParagraphStyle(); center.alignment = .center
                     let credits = NSAttributedString(
-                        string: "Image schreiben und erstellen für SD-Karten.\nEntwickelt für die teldoc GmbH.",
+                        string: "Image schreiben und erstellen für SD-Karten.",
                         attributes: [.font: NSFont.systemFont(ofSize: 12),
                                      .foregroundColor: NSColor.secondaryLabelColor,
                                      .paragraphStyle: center])

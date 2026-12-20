@@ -3,7 +3,7 @@
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>SD-Flasher</string>
 <key>CFBundleDisplayName</key><string>SD-Flasher</string>
-<key>CFBundleIdentifier</key><string>de.teldoc.sdflasher</string>
+<key>CFBundleIdentifier</key><string>eu.moestaverne.sdflasher</string>
 <key>CFBundleExecutable</key><string>SDFlasher</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>

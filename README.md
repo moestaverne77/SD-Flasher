@@ -2,7 +2,7 @@
 
 *A small native macOS app to write disk images to SD cards, create compressed images from SD cards and test cards for defects.*
 
-SD-Flasher ist eine kleine Mac-App (SwiftUI) zum Beschreiben und Klonen von SD-Karten. Entwickelt für die teldoc GmbH.
+SD-Flasher ist eine kleine Mac-App (SwiftUI) zum Beschreiben und Klonen von SD-Karten.
 
 ## Download
 
