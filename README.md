@@ -1,6 +1,6 @@
 # SD-Flasher
 
-### [⬇ SD-Flasher 1.0 für den Mac herunterladen](https://github.com/moestaverne77/SD-Flasher/releases/download/v1.0/SD-Flasher-1.0.zip)
+### [⬇ SD-Flasher 1.1 für den Mac herunterladen](https://github.com/moestaverne77/SD-Flasher/releases/download/v1.1/SD-Flasher-1.1.zip)
 
 Alle Versionen: [Releases](https://github.com/moestaverne77/SD-Flasher/releases) · Kurzanleitung: [docs/Hilfe.md](docs/Hilfe.md)
 
