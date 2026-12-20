@@ -43,8 +43,13 @@ echo "Fertig: $(pwd)/$ZIP"
 #   PUBLISH=1 ./release.sh
 if [ "${PUBLISH:-0}" = 1 ]; then
   TAG="v$VERSION"
-  echo "Veröffentliche $TAG auf GitHub …"
-  gh release create "$TAG" "$ZIP" "$ZIP.sha256" \
-    --title "SD-Flasher $VERSION" \
-    --notes "Signierte und notarisierte Version von SD-Flasher $VERSION. Installation und Kurzanleitung: docs/Hilfe.md"
+  if gh release view "$TAG" >/dev/null 2>&1; then
+    echo "Release $TAG existiert schon – ersetze die Dateien …"
+    gh release upload "$TAG" "$ZIP" "$ZIP.sha256" --clobber
+  else
+    echo "Veröffentliche $TAG auf GitHub …"
+    gh release create "$TAG" "$ZIP" "$ZIP.sha256" \
+      --title "SD-Flasher $VERSION" \
+      --notes "Signierte und notarisierte Version von SD-Flasher $VERSION. Installation und Kurzanleitung: docs/Hilfe.md"
+  fi
 fi
