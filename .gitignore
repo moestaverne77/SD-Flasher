@@ -6,3 +6,10 @@ SDFlasher.app/
 
 # macOS
 .DS_Store
+
+# Geheimnisse und Zertifikate – niemals einchecken
+*.p8
+*.p12
+*.pem
+*.cer
+*.mobileprovision
