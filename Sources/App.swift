@@ -24,7 +24,7 @@ struct SDFlasherApp: App {
                     NSApplication.shared.orderFrontStandardAboutPanel(options: [
                         .applicationName: "SD-Flasher",
                         .credits: credits,
-                        NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 teldoc GmbH"
+                        NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 Moritz Hertel"
                     ])
                 }
             }
