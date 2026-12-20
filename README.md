@@ -72,6 +72,4 @@ Die App ist in aktiver Entwicklung und noch nicht auf allen Systemen getestet. A
 
 ## Lizenz
 
-Noch festzulegen.
-
-© 2026 teldoc GmbH
+[MIT-Lizenz](LICENSE). © 2026 teldoc GmbH
