@@ -24,7 +24,7 @@ echo "Packe für die Notarisierung …"
 ditto -c -k --keepParent SDFlasher.app "$ZIP"
 
 echo "Sende an Apple (das dauert meist einige Minuten) …"
-xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} --wait
 
 echo "Hefte das Notarisierungs-Ticket an …"
 xcrun stapler staple SDFlasher.app

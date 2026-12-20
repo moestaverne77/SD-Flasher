@@ -60,6 +60,38 @@ Für die Weitergabe braucht die App eine Signatur mit einem Zertifikat **„Deve
 
 Mit einer festen Signatur muss „Voller Festplattenzugriff“ nur einmal erteilt werden.
 
+## Automatischer Release-Build (GitHub Actions)
+
+Statt `release.sh` von Hand auszuführen, kann GitHub die App bei jedem Versions-Tag selbst bauen, signieren, notarisieren und als Release veröffentlichen (Datei `.github/workflows/release.yml`).
+
+**Einmalig einrichten**
+
+1. In der Schlüsselbundverwaltung das Zertifikat „Developer ID Application“ **samt privatem Schlüssel** als `.p12`-Datei exportieren (mit einem Passwort).
+2. Die Datei in Base64 umwandeln und in die Zwischenablage legen:
+   ```sh
+   base64 -i zertifikat.p12 | pbcopy
+   ```
+3. Auf GitHub unter *Settings → Secrets and variables → Actions → New repository secret* diese fünf Secrets anlegen:
+
+   | Secret | Inhalt |
+   | --- | --- |
+   | `MACOS_CERT_P12` | Zwischenablage aus Schritt 2 |
+   | `MACOS_CERT_PASSWORD` | Passwort der `.p12`-Datei |
+   | `APPLE_ID` | Apple-ID für die Notarisierung |
+   | `APPLE_TEAM_ID` | Team-ID (steht im Zertifikatsnamen in Klammern) |
+   | `APPLE_APP_PASSWORD` | App-spezifisches Passwort von appleid.apple.com |
+
+**Ein Release veröffentlichen**
+
+1. In `Info.plist` die Version (`CFBundleShortVersionString`) erhöhen und committen.
+2. Tag setzen und hochladen – er muss zur Version passen (`v` + Version):
+   ```sh
+   git tag v1.0 && git push origin v1.0
+   ```
+3. Nach einigen Minuten erscheint das Release mit `SD-Flasher-<Version>.zip` unter *Releases*. Den Fortschritt siehst du im Reiter *Actions*.
+
+Fehlen die Secrets, baut der Workflow nur eine unsignierte Testversion und markiert das Release als Vorabversion. Läuft der Build auf dem Standard-Server nicht (SDK zu alt), kann in den Repository-Variablen `RUNNER_LABEL` (zum Beispiel `macos-26`) gesetzt werden.
+
 ## Aufbau
 
 | Datei | Inhalt |

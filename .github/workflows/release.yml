@@ -1,0 +1,117 @@
+name: Release
+
+# Baut SD-Flasher auf einem macOS-Server von GitHub.
+#  - Bei einem Tag wie v1.0 (git tag v1.0 && git push origin v1.0): bauen, signieren, notarisieren und ein GitHub-Release anlegen.
+#  - Manuell über "Run workflow": gleicher Build, aber nur als Download-Artefakt, ohne Release.
+# Ohne hinterlegte Signier-Zugangsdaten (Secrets) entsteht nur eine unsignierte Testversion.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Optional: Repository-Variable RUNNER_LABEL setzen (z. B. macos-26), sonst macos-latest.
+    runs-on: ${{ vars.RUNNER_LABEL || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prüfen, ob der Tag zur Version in Info.plist passt
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $VERSION in Info.plist (erwartet v$VERSION)."
+            exit 1
+          fi
+
+      - name: Prüfen, ob Signier-Zugangsdaten vorhanden sind
+        id: creds
+        env:
+          CERT: ${{ secrets.MACOS_CERT_P12 }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+        run: |
+          if [ -n "$CERT" ] && [ -n "$APPLE_ID" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Keine Signier-Zugangsdaten gefunden: Es wird nur eine unsignierte Testversion gebaut."
+          fi
+
+      - name: Zertifikat in temporären Schlüsselbund importieren
+        if: steps.creds.outputs.signed == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep 'Developer ID Application' | head -n 1 | sed 's/.*"\(.*\)".*/\1/')"
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::Im importierten Zertifikat wurde kein 'Developer ID Application' gefunden."
+            exit 1
+          fi
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Zugang für die Notarisierung ablegen
+        if: steps.creds.outputs.signed == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          xcrun notarytool store-credentials "ci-notary" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
+            --keychain "$KEYCHAIN"
+          echo "NOTARY_PROFILE=ci-notary" >> "$GITHUB_ENV"
+          echo "NOTARY_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Bauen, signieren und notarisieren
+        if: steps.creds.outputs.signed == 'true'
+        run: ./release.sh
+
+      - name: Unsignierte Testversion bauen
+        if: steps.creds.outputs.signed != 'true'
+        run: |
+          NO_OPEN=1 ./build.sh
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
+          ditto -c -k --keepParent SDFlasher.app "SD-Flasher-$VERSION-unsigniert.zip"
+          shasum -a 256 "SD-Flasher-$VERSION-unsigniert.zip" > "SD-Flasher-$VERSION-unsigniert.zip.sha256"
+
+      - name: Als Artefakt ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: SD-Flasher
+          path: |
+            SD-Flasher-*.zip
+            SD-Flasher-*.zip.sha256
+
+      - name: GitHub-Release anlegen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.creds.outputs.signed }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
+          if [ "$SIGNED" = "true" ]; then
+            gh release create "$GITHUB_REF_NAME" SD-Flasher-*.zip SD-Flasher-*.zip.sha256 \
+              --title "SD-Flasher $VERSION" \
+              --notes "Signierte und notarisierte Version von SD-Flasher $VERSION. Installation und Kurzanleitung: docs/Hilfe.md"
+          else
+            gh release create "$GITHUB_REF_NAME" SD-Flasher-*.zip SD-Flasher-*.zip.sha256 \
+              --prerelease \
+              --title "SD-Flasher $VERSION (unsigniert, nur zum Testen)" \
+              --notes "Unsignierte Testversion ohne Notarisierung. macOS blockiert sie beim ersten Start; Rechtsklick → Öffnen ist nötig. Für die Weitergabe bitte die signierte Version verwenden."
+          fi
