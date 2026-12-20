@@ -58,3 +58,7 @@ Zum **Verkleinern** von Images, zum schnelleren Komprimieren und für `.xz`-Date
 | Etwas anderes | *Hilfe → Protokoll im Finder zeigen* und das Protokoll an einen Issue anhängen |
 
 Einstellungen (Mac wachhalten, Auswerfen, Format, Prüfsumme) findest du unter **SD-Flasher → Einstellungen** (⌘,).
+
+## SD-Flasher unterstützen
+
+SD-Flasher ist kostenlos. Wenn es dir gefällt, freue ich mich über einen Kaffee über [PayPal](https://paypal.me/moestaverne). In der App findest du den Link unter *Hilfe › SD-Flasher Hilfe*.

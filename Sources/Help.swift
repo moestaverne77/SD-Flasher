@@ -202,6 +202,7 @@ struct HelpView: View {
                 }
 
                 toolsCard
+                supportCard
             }
             .padding(28)
         }
@@ -209,6 +210,21 @@ struct HelpView: View {
         .background(VisualEffect().ignoresSafeArea())
         .onAppear { tools.refresh() }
         .watchTools()
+    }
+
+    private var supportCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "heart").font(.system(size: 18)).foregroundStyle(Color.accentColor).frame(width: 26)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SD-Flasher unterstützen").font(.system(size: 14, weight: .semibold))
+                Text("SD-Flasher ist kostenlos und quelloffen. Wenn es dir gefällt, freue ich mich über einen Kaffee.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Per PayPal unterstützen") { NSWorkspace.shared.open(URL(string: "https://paypal.me/moestaverne")!) }
+                    .buttonStyle(PressStyle())
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
     }
 
     private var toolsCard: some View {

@@ -4,6 +4,8 @@
 
 Alle Versionen: [Releases](https://github.com/moestaverne77/SD-Flasher/releases) · Kurzanleitung: [docs/Hilfe.md](docs/Hilfe.md)
 
+Gefällt dir SD-Flasher? [Spendiere gern einen Kaffee über PayPal](https://paypal.me/moestaverne) ☕️ – die App bleibt kostenlos.
+
 *A small native macOS app to write disk images to SD cards, create compressed images from SD cards and test cards for defects.*
 
 SD-Flasher ist eine kleine Mac-App (SwiftUI) zum Beschreiben und Klonen von SD-Karten.
@@ -109,6 +111,10 @@ Fehlen die Secrets, baut der Workflow nur eine unsignierte Testversion und marki
 ## Stand
 
 Die App ist in aktiver Entwicklung und noch nicht auf allen Systemen getestet. Als experimentell gelten das Erweitern des Dateisystems nach dem Schreiben und das Kopieren von Dateien auf die Boot-Partition. Fehler gern als Issue melden, am besten mit dem Protokoll (*Hilfe → Protokoll im Finder zeigen*).
+
+## Unterstützen
+
+SD-Flasher ist kostenlos und quelloffen. Wenn es dir gefällt, spendiere gern einen Kaffee über [PayPal](https://paypal.me/moestaverne) – in der App unter *Hilfe › SD-Flasher unterstützen* und über den Sponsor-Button oben im Repository.
 
 ## Lizenz
 
