@@ -112,6 +112,10 @@ Fehlen die Secrets, baut der Workflow nur eine unsignierte Testversion und marki
 
 Die App ist in aktiver Entwicklung und noch nicht auf allen Systemen getestet. Als experimentell gelten das Erweitern des Dateisystems nach dem Schreiben und das Kopieren von Dateien auf die Boot-Partition. Fehler gern als Issue melden, am besten mit dem Protokoll (*Hilfe → Protokoll im Finder zeigen*).
 
+## Datenschutz
+
+SD-Flasher sendet keine eigenen Daten. Einzige Netzwerkverbindung der App ist die Updatesuche: Sie ruft die öffentliche Release-Seite auf GitHub ab (GitHub sieht dabei die IP-Adresse). Du kannst sie in den Einstellungen abschalten. Lokal speichert die App nur Einstellungen und ein Protokoll unter `~/Library/Logs/SD-Flasher`.
+
 ## Unterstützen
 
 SD-Flasher ist kostenlos und quelloffen. Wenn es dir gefällt, spendiere gern einen Kaffee über [PayPal](https://paypal.me/moestaverne) – in der App unter *Hilfe › SD-Flasher unterstützen* und über den Sponsor-Button oben im Repository.

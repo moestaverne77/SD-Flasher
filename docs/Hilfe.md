@@ -46,6 +46,10 @@ Oben das rechte Symbol wählen (**Karte testen**). SD-Flasher schreibt ein Testm
 
 Nach dem Schreiben, Erstellen und im Kartentest zeigt SD-Flasher die gemessene **Durchschnittsgeschwindigkeit** und ordnet sie in die Klassen ein (Class 2/4/6/10, U1/U3, V6–V90). Die aufgedruckte Klasse der Karte kannst du dort auswählen; SD-Flasher vergleicht sie dann mit dem Messwert. Der Wert hängt von Mac und Kartenleser ab und ist eher eine Untergrenze. Am genauesten misst der Kartentest.
 
+## Updates
+
+SD-Flasher sucht beim Start nach einer neueren Version und bietet sie zum Herunterladen an. Du kannst auch jederzeit unter **SD-Flasher → Nach Updates suchen …** prüfen. Abschalten lässt sich die automatische Suche in den **Einstellungen** (⌘,). Dabei sieht GitHub deine IP-Adresse, sonst wird nichts übertragen.
+
 ## Zusatzwerkzeuge (optional)
 
 Zum **Verkleinern** von Images, zum schnelleren Komprimieren und für `.xz`-Dateien braucht SD-Flasher Zusatzwerkzeuge (`e2fsprogs`, `pigz`, `xz`). In der Hilfe unter **Zusatzwerkzeuge** installiert die App sie mit einem Klick über Homebrew oder zeigt dir eine kurze Anleitung dazu. Alles andere funktioniert ohne.

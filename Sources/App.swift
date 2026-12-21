@@ -13,6 +13,7 @@ struct SDFlasherApp: App {
         .windowResizability(.contentSize)
         .commands {
             HelpCommands()
+            UpdateCommands()
             CommandGroup(replacing: .appInfo) {
                 Button("Über SD-Flasher") {
                     let center = NSMutableParagraphStyle(); center.alignment = .center
@@ -36,6 +37,14 @@ struct SDFlasherApp: App {
         .windowResizability(.contentSize)
 
         Settings { SettingsView() }
+    }
+}
+
+struct UpdateCommands: Commands {
+    var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Nach Updates suchen …") { Task { await UpdateChecker.shared.check(manual: true) } }
+        }
     }
 }
 
@@ -186,6 +195,7 @@ struct ModeSwitcher: View {
 struct ContentView: View {
     @StateObject private var m = FlashModel()
     @ObservedObject private var tools = Tools.shared
+    @ObservedObject private var updates = UpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
     @State private var picking = false
     @State private var targeted = false
@@ -196,6 +206,12 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var spring: Animation? { reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0) }
+
+    /// Der Update-Hinweis erscheint erst, wenn die App nicht gerade schreibt oder liest.
+    private var updateAlert: Binding<Bool> {
+        Binding(get: { updates.pending != nil && !m.isBusy },
+                set: { if !$0 { updates.pending = nil } })
+    }
 
     private var heading: String {
         if m.phase == .choosing { return "Für welche Karte soll das Image sein?" }
@@ -226,6 +242,7 @@ struct ContentView: View {
         .padding(.top, 8)
         .animation(spring, value: m.phase)
         .onAppear { m.refreshDisks(); tools.refresh() }
+        .task { await updates.autoCheckIfNeeded() }
         .onReceive(tools.$e2fsOK) { m.toolsOK = $0 }
         .watchTools()
         .onReceive(Timer.publish(every: 4, on: .main, in: .common).autoconnect()) { _ in
@@ -234,6 +251,17 @@ struct ContentView: View {
         .onChange(of: m.mode) { _, _ in if case .failed = m.phase { m.phase = .idle } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { r in
             if case .success(let url) = r { m.setImage(url) }
+        }
+        .alert(updates.title, isPresented: updateAlert) {
+            if case .available(let info) = updates.pending {
+                Button("Herunterladen") { updates.open(info) }
+                Button("Diese Version überspringen") { updates.skip(info) }
+                Button("Später", role: .cancel) {}
+            } else {
+                Button("OK", role: .cancel) {}
+            }
+        } message: {
+            Text(updates.message)
         }
         .confirmationDialog("„\(m.selectedDisk?.name ?? "")“ wird gelöscht", isPresented: $m.confirming, titleVisibility: .visible) {
             Button("Löschen und beschreiben", role: .destructive) { m.start() }
