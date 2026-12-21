@@ -42,6 +42,10 @@ Die Karte selbst wird dabei nicht verändert.
 
 Oben das rechte Symbol wählen (**Karte testen**). SD-Flasher schreibt ein Testmuster auf die ganze Karte, liest es zurück und erkennt defekte oder gefälschte Karten. Der Test löscht die Karte und dauert bei großen Karten mehr als eine halbe Stunde.
 
+## Geschwindigkeit und Kartenklasse
+
+Nach dem Schreiben, Erstellen und im Kartentest zeigt SD-Flasher die gemessene **Durchschnittsgeschwindigkeit** und ordnet sie in die Klassen ein (Class 2/4/6/10, U1/U3, V6–V90). Die aufgedruckte Klasse der Karte kannst du dort auswählen; SD-Flasher vergleicht sie dann mit dem Messwert. Der Wert hängt von Mac und Kartenleser ab und ist eher eine Untergrenze. Am genauesten misst der Kartentest.
+
 ## Zusatzwerkzeuge (optional)
 
 Zum **Verkleinern** von Images, zum schnelleren Komprimieren und für `.xz`-Dateien braucht SD-Flasher Zusatzwerkzeuge (`e2fsprogs`, `pigz`, `xz`). In der Hilfe unter **Zusatzwerkzeuge** installiert die App sie mit einem Klick über Homebrew oder zeigt dir eine kurze Anleitung dazu. Alles andere funktioniert ohne.

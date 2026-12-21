@@ -9,6 +9,39 @@ struct Disk: Identifiable, Hashable {
 }
 
 enum Mode: Hashable { case write, clone, test }
+
+/// Gemessene Durchschnittsgeschwindigkeit eines Abschnitts (Schreiben oder Lesen).
+struct SpeedStat {
+    var bytes: Int64
+    var seconds: Double
+    var avg: Double { seconds > 0 ? Double(bytes) / seconds : 0 }     // Bytes pro Sekunde
+}
+
+/// Geschwindigkeitsklassen von SD-Karten: Die Zahl ist die garantierte Mindest-Schreibgeschwindigkeit in MB/s.
+enum SpeedClass {
+    static let printed: [(label: String, mbps: Double)] = [
+        ("Class 2", 2), ("Class 4", 4), ("Class 6", 6), ("Class 10", 10),
+        ("U1", 10), ("U3", 30),
+        ("V6", 6), ("V10", 10), ("V30", 30), ("V60", 60), ("V90", 90),
+    ]
+
+    static func minMBps(_ label: String) -> Double? { printed.first { $0.label == label }?.mbps }
+
+    /// Beschreibung der höchsten Klasse, die die gemessene Geschwindigkeit (Bytes/s) mindestens erfüllt.
+    static func achieved(_ bytesPerSecond: Double) -> String {
+        let v = bytesPerSecond / 1e6
+        switch v {
+        case 90...: return "V90, V60, U3, Class 10"
+        case 60...: return "V60, V30, U3, Class 10"
+        case 30...: return "U3, V30, Class 10"
+        case 10...: return "Class 10, U1, V10"
+        case 6...:  return "Class 6, V6"
+        case 4...:  return "Class 4"
+        case 2...:  return "Class 2"
+        default:    return "unter Class 2"
+        }
+    }
+}
 enum ChoiceContext { case clone, image }
 
 struct SizeOption: Identifiable {
@@ -499,6 +532,8 @@ final class FlashModel: ObservableObject {
     @Published var customizeWarning: String?
     @Published var testBadAt: Int64?             // Kartentest: erste fehlerhafte Position, nil = fehlerfrei
     @Published var testTested: Int64 = 0
+    @Published var writeStat: SpeedStat?          // gemessenes Ø-Schreibtempo
+    @Published var readStat: SpeedStat?           // gemessenes Ø-Lesetempo
 
     private var workDir: URL?
     private var pollTask: Task<Void, Never>?
@@ -704,6 +739,7 @@ final class FlashModel: ObservableObject {
         phase = .writing; bytesWritten = 0; remaining = nil; speed = 0; cancelled = false
         verified = false; verifyStarted = false; verifyAborted = false; hashTask = nil
         resultHash = nil; customizeWarning = nil; customDone = false; customizing = custom; staged = false
+        writeStat = nil; readStat = nil
         builtOutput = nil
         workDir = dir; inputHandle = input; osa = osaP; reader = readP
 if isCompressed {
@@ -963,6 +999,7 @@ if isCompressed {
     private func poll() async {
         var lastBytes: Int64 = 0, lastTime = Date(), ema = 0.0
         var lastPhase = phase
+        var t0: Date?, b0: Int64 = 0, tBytes: Int64 = 0       // Durchschnitt ab dem ersten Datenfluss (ohne Passwort-Wartezeit)
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(400))
             if mode == .write, verify, !verifyStarted, let d = workDir,
@@ -972,7 +1009,7 @@ if isCompressed {
                 customDone = true
                 Task { await self.applyCustomization() }
             }
-            if phase != lastPhase { lastPhase = phase; lastBytes = 0; ema = 0; lastTime = Date() }
+            if phase != lastPhase { lastPhase = phase; lastBytes = 0; ema = 0; lastTime = Date(); t0 = nil; b0 = 0; tBytes = 0 }
             var b = counter.value
             if phase == .verifying, let d = workDir { b = Self.readbackBytes(d) }
             let now = Date(), dt = now.timeIntervalSince(lastTime)
@@ -982,6 +1019,15 @@ if isCompressed {
                 lastBytes = b; lastTime = now
             }
             bytesWritten = b; speed = ema
+            if b > 0, t0 == nil { t0 = now; b0 = b; tBytes = b }
+            if let start = t0, b > tBytes {
+                tBytes = b
+                let secs = now.timeIntervalSince(start)
+                if secs >= 1 {
+                    let st = SpeedStat(bytes: tBytes - b0, seconds: secs)
+                    if phase == .verifying || mode == .clone { readStat = st } else if mode == .write { writeStat = st }
+                }
+            }
             if mode == .clone, let u = cloneOutput {
                 outputSize = (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? outputSize
             }
@@ -1030,6 +1076,7 @@ if isCompressed {
         let counter = ByteCounter(); self.counter = counter
         phase = .writing; staged = false; bytesWritten = 0; remaining = nil; speed = 0; cancelled = false
         verified = false; builtOutput = nil; cloneOutput = nil; outputSize = 0; cloneSize = 0
+        writeStat = nil; readStat = nil
         totalBytes = total; workDir = dir; osa = osaP; inputHandle = nil
         pollTask = Task { await self.poll() }
 
@@ -1112,6 +1159,7 @@ if isCompressed {
         stageTitle = "Schritt 1 von 2 · Schreibe Testdaten …"
         bytesWritten = 0; totalBytes = total; remaining = nil; speed = 0; cancelled = false
         testBadAt = nil; testTested = total; builtOutput = nil
+        writeStat = nil; readStat = nil
         workDir = dir; osa = osaP
         pollTask = Task { await self.testPoll(dir: dir, total: total) }
 
@@ -1146,12 +1194,13 @@ if isCompressed {
 
     private func testPoll(dir: URL, total: Int64) async {
         var ema = 0.0, lastBytes: Int64 = 0, lastTime = Date(), lastPhase = 0
+        var t0: Date?, b0: Int64 = 0, tBytes: Int64 = 0
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(500))
             let reading = FileManager.default.fileExists(atPath: dir.appendingPathComponent("phase2").path)
             let ph = reading ? 2 : 1
             if ph != lastPhase {
-                lastPhase = ph; lastBytes = 0; ema = 0; lastTime = Date()
+                lastPhase = ph; lastBytes = 0; ema = 0; lastTime = Date(); t0 = nil; b0 = 0; tBytes = 0
                 stageTitle = ph == 1 ? "Schritt 1 von 2 · Schreibe Testdaten …" : "Schritt 2 von 2 · Lese und vergleiche …"
             }
             let b = Self.readbackBytes(dir, file: reading ? "rd.log" : "wr.log")
@@ -1162,6 +1211,15 @@ if isCompressed {
                 lastBytes = b; lastTime = now
             }
             bytesWritten = b; speed = ema
+            if b > 0, t0 == nil { t0 = now; b0 = b; tBytes = b }
+            if let start = t0, b > tBytes {
+                tBytes = b
+                let secs = now.timeIntervalSince(start)
+                if secs >= 1 {
+                    let st = SpeedStat(bytes: tBytes - b0, seconds: secs)
+                    if ph == 1 { writeStat = st } else { readStat = st }
+                }
+            }
             stageFraction = (ph == 1 ? 0 : 0.5) + 0.5 * min(1, Double(b) / Double(max(1, total)))
             let left = Double(max(0, total - b)) + (ph == 1 ? Double(total) : 0)
             remaining = ema > 1 ? left / ema : nil
@@ -1289,6 +1347,7 @@ if isCompressed {
         let gz = srcGZ, an = srcAnalysis, total = choiceTotal, gb = opt.targetGB
         let sum = Pref.bool(Pref.writeChecksum, default: true)
         resultHash = nil
+        if choiceContext == .image { writeStat = nil; readStat = nil }
         AppLog.add("Image erstellen: \(outURL.lastPathComponent), Ziel \(gb.map { "\($0) GB" } ?? "unverändert"), Format \(ext)")
 
         builtOutput = nil; cloneOutput = outURL; outputSize = 0; cloneSize = 0

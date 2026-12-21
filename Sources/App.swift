@@ -192,6 +192,7 @@ struct ContentView: View {
     @State private var pickingBoot = false
     @State private var confirmingTest = false
     @State private var showAdvanced = false
+    @State private var printedClass = "–"          // aufgedruckte Klasse der Karte (zum Vergleich)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var spring: Animation? { reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0) }
@@ -501,6 +502,43 @@ struct ContentView: View {
         }
     }
 
+    /// Gemessene Geschwindigkeit, Einordnung in die Klassen und Vergleich mit der aufgedruckten Klasse.
+    @ViewBuilder private var speedRow: some View {
+        if m.writeStat != nil || m.readStat != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                label("Gemessene Geschwindigkeit")
+                if let w = m.writeStat {
+                    Text("Schreiben Ø \(rate(w.avg)) · erreicht mindestens \(SpeedClass.achieved(w.avg))")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                if let r = m.readStat {
+                    Text("Lesen Ø \(rate(r.avg))").font(.callout)
+                }
+                if let w = m.writeStat {
+                    HStack(spacing: 8) {
+                        Text("Auf der Karte steht:").font(.callout).foregroundStyle(.secondary)
+                        Picker("", selection: $printedClass) {
+                            Text("keine Angabe").tag("–")
+                            ForEach(SpeedClass.printed, id: \.label) { Text($0.label).tag($0.label) }
+                        }
+                        .labelsHidden().fixedSize()
+                    }
+                    if let need = SpeedClass.minMBps(printedClass) {
+                        if w.avg / 1e6 >= need * 0.95 {
+                            Text("✓ Erreicht die versprochene Mindestgeschwindigkeit von \(Int(need)) MB/s.")
+                                .font(.callout).foregroundStyle(.green)
+                        } else {
+                            Text("⚠ Unter der versprochenen Mindestgeschwindigkeit von \(Int(need)) MB/s. Das muss nicht an der Karte liegen: Auch ein langsamer Kartenleser, USB oder beim Image-Schreiben das Entpacken bremsen. Der Kartentest misst am genauesten.")
+                                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                Text("Mittelwert auf deinem Mac mit deinem Kartenleser, eher eine Untergrenze. Die Klassen A1/A2 (zufällige Zugriffe) lassen sich so nicht messen.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     @ViewBuilder private var warningRow: some View {
         if let w = m.customizeWarning, !w.isEmpty {
             HStack(alignment: .top, spacing: 8) {
@@ -524,6 +562,7 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 hashRow
+                speedRow
                 Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     .buttonStyle(PressStyle(prominent: true))
                 if m.choiceContext == .image {
@@ -545,6 +584,7 @@ struct ContentView: View {
                     Text("Die Karte ist jetzt leer. Schreibe ein Image darauf, bevor du sie benutzt.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
+                speedRow
                 Button("Weitere Karte testen") { m.phase = .idle; m.bytesWritten = 0; m.testBadAt = nil; m.selectedID = nil; m.refreshDisks() }
                     .buttonStyle(PressStyle(prominent: true))
             } else {
@@ -555,6 +595,7 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 hashRow
+                speedRow
                 warningRow
                 Button("Nächste Karte beschreiben") { m.nextCard() }
                     .buttonStyle(PressStyle(prominent: true))
