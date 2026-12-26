@@ -118,8 +118,12 @@ SD-Flasher sendet keine eigenen Daten. Einzige Netzwerkverbindung der App ist di
 
 ## Unterstützen
 
-SD-Flasher ist kostenlos und quelloffen. Wenn es dir gefällt, spendiere gern einen Kaffee über [PayPal](https://paypal.me/moestaverne) – in der App unter *Hilfe › SD-Flasher unterstützen* und über den Sponsor-Button oben im Repository.
+SD-Flasher ist kostenlos, der Quellcode ist einsehbar. Wenn es dir gefällt, spendiere gern einen Kaffee über [PayPal](https://paypal.me/moestaverne) – in der App unter *Hilfe › SD-Flasher unterstützen* und über den Sponsor-Button oben im Repository.
 
 ## Lizenz
 
-[MIT-Lizenz](LICENSE). © 2026 Moritz Hertel
+[MIT-Lizenz mit Commons Clause](LICENSE): Du darfst den Code ansehen, nutzen, ändern und weitergeben, aber SD-Flasher oder ein im Wesentlichen darauf beruhendes Produkt nicht verkaufen. Bis zum 26.12.2026 veröffentlichte Versionen stehen weiterhin unter der reinen MIT-Lizenz.
+
+*License: MIT with Commons Clause. You may view, use, modify and share the code, but you may not sell SD-Flasher or a product substantially based on it.*
+
+© 2026 Moritz Hertel
